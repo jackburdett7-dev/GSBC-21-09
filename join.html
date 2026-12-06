@@ -219,6 +219,106 @@
     /* section rules like .here p must not restyle the small gold labels */
     .cx p.cx-label { margin: 0 0 .9rem; max-width: none; font-size: .74rem; line-height: 1.6; color: var(--sc-accent); }
   </style>
+  <style>
+    /* ------------------------------------------------------- the join form --
+       Tap, tap, details. Replaces the chat: fixed questions, no typing to start. */
+    .xp { --chat-h: 512px; }
+    .xp__stick { position: static; }
+    .jf { display: flex; flex-direction: column; min-height: var(--chat-h); padding: clamp(1.2rem, 2.4vw, 1.8rem); background: #420b18; border: 1px solid rgba(243,181,60,.3); border-radius: 8px; box-shadow: var(--sc-e3); scroll-margin-top: 7rem; }
+    .jf__bar { display: flex; gap: .4rem; margin-bottom: 1.3rem; }
+    .jf__bar span { flex: 1; height: 4px; border-radius: 2px; background: rgba(247,239,228,.16); transition: background .25s ease; }
+    .jf__bar span.on { background: #f3b53c; }
+    .jf__step { display: flex; flex-direction: column; flex: 1; margin: 0; padding: 0; border: 0; min-width: 0; }
+    .jf__step[hidden], .jf__bar[hidden], .jf__nav[hidden], .jf__next[hidden], .jf__back[hidden] { display: none; }
+    .jf__q { margin: 0 0 1.1rem; padding: 0; font-family: var(--sc-font-text); font-size: clamp(1.3rem, 1.9vw, 1.6rem); font-weight: 700; line-height: 1.2; color: #fff; outline: 0; }
+    .jf__tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: .6rem; flex: 1; }
+    .jf__tile { display: flex; flex-direction: column; justify-content: center; gap: .2rem; min-height: 5.2rem; padding: .85rem 1rem; border: 1px solid rgba(247,239,228,.2); border-radius: 6px; background: rgba(255,255,255,.05); color: #fff; font: inherit; font-weight: 700; font-size: 1.02rem; line-height: 1.25; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+    .jf__tile small { font-weight: 400; font-size: .82rem; line-height: 1.35; color: rgba(247,239,228,.72); }
+    .jf__tile:hover { border-color: #f3b53c; background: rgba(243,181,60,.1); }
+    .jf__tile:focus-visible, .jf__day input:focus-visible + span, .jf__tick input:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; }
+    .jf__days { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+    .jf__day { position: relative; display: block; cursor: pointer; }
+    .jf__day input { position: absolute; inset: 0; opacity: 0; }
+    .jf__day span { display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: .4rem; border: 1px solid rgba(247,239,228,.2); border-radius: 6px; background: rgba(255,255,255,.05); font-weight: 700; font-size: .92rem; color: #fff; text-align: center; transition: background .15s, border-color .15s; }
+    .jf__day input:checked + span { background: #f3b53c; border-color: #f3b53c; color: #26090f; }
+    .jf__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem .8rem; }
+    .jf__field { display: grid; gap: .28rem; font-size: .84rem; font-weight: 600; color: rgba(247,239,228,.88); }
+    .jf__field--wide { grid-column: 1 / -1; }
+    .jf__field[hidden], .jf__tick[hidden], .jf__hint[hidden], .jf__err[hidden] { display: none; }
+    .jf__field input, .jf__field textarea { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; outline: 0; background: rgba(255,255,255,.08); color: #fff; color-scheme: dark; font: inherit; font-size: 1rem; font-weight: 400; transition: border-color .15s; }
+    .jf__field textarea { min-height: 6.5rem; resize: vertical; }
+    .jf__field input:focus, .jf__field textarea:focus { border-color: #f3b53c; box-shadow: 0 0 0 2px rgba(243,181,60,.35); }
+    .jf__tick { grid-column: 1 / -1; display: flex; align-items: center; gap: .6rem; font-size: .95rem; font-weight: 600; cursor: pointer; }
+    .jf__tick input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: #f3b53c; }
+    .jf__hint { grid-column: 1 / -1; margin: 0; font-size: .84rem; line-height: 1.45; color: #f3b53c; }
+    .jf__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .jf__err { margin: .8rem 0 0; font-size: .9rem; font-weight: 600; color: #ffc65a; }
+    .jf__nav { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: auto; padding-top: 1.1rem; }
+    .jf__back { padding: .5rem 0; border: 0; background: none; color: rgba(247,239,228,.8); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; }
+    .jf__back:hover { color: #fff; }
+    .jf__back:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; border-radius: 2px; }
+    .jf__next { margin-left: auto; border: 0; cursor: pointer; }
+    .jf__tiles--topics { flex: none; }
+    .jf__tiles--topics .jf__tile { min-height: 3.5rem; padding: .55rem .85rem; font-size: .95rem; }
+    .jf__more { align-self: flex-start; margin-top: .9rem; padding: .3rem 0; border: 0; background: none; color: rgba(247,239,228,.85); font: inherit; font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
+    .jf__more:hover { color: #fff; }
+    .jf__more:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; border-radius: 2px; }
+    .jf__faqs details { border-top: 1px solid rgba(247,239,228,.16); }
+    .jf__faqs details:last-child { border-bottom: 1px solid rgba(247,239,228,.16); }
+    .jf__faqs summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .62rem 0; font-size: .95rem; font-weight: 700; line-height: 1.3; color: #fff; cursor: pointer; list-style: none; }
+    .jf__faqs summary::-webkit-details-marker { display: none; }
+    .jf__faqs summary::after { content: "+"; flex: none; font-size: 1.15rem; line-height: 1; color: #f3b53c; }
+    .jf__faqs details[open] summary::after { content: "\2212"; }
+    .jf__faqs summary:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; border-radius: 2px; }
+    .jf__faqs p, .jf__faqs ul { margin: 0 0 .75rem; padding: 0; font-size: .92rem; line-height: 1.5; color: rgba(247,239,228,.88); }
+    .jf__faqs ul { list-style: none; }
+    .jf__faqs li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .1rem; }
+    .jf__faqs li b { color: #fff; }
+    .jf__faqs a { color: #f3b53c; text-underline-offset: .2em; }
+    .jf__add { grid-column: 1 / -1; justify-self: start; margin-top: 0; }
+    .jf__add[hidden], .jf__kids[hidden] { display: none; }
+    .jf__kids { grid-column: 1 / -1; display: grid; gap: .7rem; }
+    .jf__kids:empty { display: none; }
+    .jf__kid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem .8rem; padding-top: .7rem; border-top: 1px solid rgba(247,239,228,.16); }
+    .jf__kid-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .9rem; font-weight: 700; color: #fff; }
+    .jf__kid-head button { padding: .2rem 0; border: 0; background: none; color: rgba(247,239,228,.8); font: inherit; font-size: .84rem; font-weight: 600; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
+    .jf__kid-head button:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; border-radius: 2px; }
+    .jf__field select { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; outline: 0; background: #5a1a28; color: #fff; color-scheme: dark; font: inherit; font-size: 1rem; font-weight: 400; }
+    .jf__field select:focus { border-color: #f3b53c; box-shadow: 0 0 0 2px rgba(243,181,60,.35); }
+    .jf__done { display: flex; flex-direction: column; flex: 1; outline: 0; }
+    .jf__done[hidden] { display: none; }
+    .jf__done h3 { margin: 0 0 .7rem; font-family: var(--sc-font-text); font-size: 1.5rem; font-weight: 700; line-height: 1.2; text-transform: none; letter-spacing: 0; color: #f3b53c; }
+    .jf__done p { margin: 0 0 .6rem; font-size: 1rem; line-height: 1.55; color: rgba(247,239,228,.92); }
+    .jf__again { align-self: flex-start; }
+    .jf__lead { margin: .8rem 0 1rem; padding: .85rem 1rem; border: 1px dashed rgba(243,181,60,.55); border-radius: 6px; font-size: .84rem; line-height: 1.5; }
+    .jf__lead b { display: block; margin-bottom: .4rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #f3b53c; }
+    .jf__lead dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .9rem; margin: 0; }
+    .jf__lead dt { color: rgba(247,239,228,.65); }
+    .jf__lead dd { margin: 0; overflow-wrap: anywhere; }
+    /* type your own question: matched against the club's written answers, no AI */
+    .jf__ask { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(247,239,228,.16); }
+    .jf__ask label { display: block; margin-bottom: .45rem; font-size: .88rem; font-weight: 700; color: rgba(247,239,228,.88); }
+    .jf__askrow { display: flex; gap: .5rem; }
+    .jf__askrow input { flex: 1; min-width: 0; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; outline: 0; background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 1rem; transition: border-color .15s; }
+    .jf__askrow input::placeholder { color: rgba(255,255,255,.45); }
+    .jf__askrow input:focus { border-color: #f3b53c; box-shadow: 0 0 0 2px rgba(243,181,60,.35); }
+    .jf__askrow button { flex: none; padding: 0 1rem; border: 0; border-radius: 6px; background: #f3b53c; color: #26090f; font: inherit; font-size: .92rem; font-weight: 800; cursor: pointer; transition: background .15s; }
+    .jf__askrow button:hover { background: #ffc65a; }
+    .jf__askrow button:focus-visible { outline: 3px solid #f3b53c; outline-offset: 2px; }
+    .jf__said { margin: -.4rem 0 .9rem; font-size: .9rem; line-height: 1.45; color: rgba(247,239,228,.72); }
+    .jf__said q { color: #fff; font-style: italic; }
+    .jf__none { margin: 0 0 .75rem; font-size: .95rem; line-height: 1.55; color: rgba(247,239,228,.9); }
+    .jf__restored { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; margin: 0 0 1rem; padding: .55rem .8rem; border-radius: 6px; background: rgba(243,181,60,.14); font-size: .86rem; color: rgba(247,239,228,.92); }
+    .jf__restored[hidden] { display: none; }
+    .jf__restored button { padding: 0; border: 0; background: none; color: #f3b53c; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    .jf__flag { position: fixed; left: 50%; bottom: .8rem; transform: translateX(-50%); z-index: 90; padding: .3rem .7rem; border-radius: 3px; background: #f3b53c; color: #26090f; font-size: .74rem; font-weight: 800; white-space: nowrap; }
+    @media (max-width: 480px) {
+      .jf__tiles { grid-template-columns: 1fr; grid-auto-rows: auto; }
+      .jf__tile { min-height: 4.4rem; }
+      .jf__tiles--topics { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { .jf__bar span, .jf__tile, .jf__day span { transition: none; } }
+  </style>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -267,7 +367,7 @@
       <p class="cx-label">No commitment. No kit. No experience needed.</p>
       <h1 class="sc-display" id="h1">Your first session is <span class="gold">free.</span></h1>
       <p class="jh__sub">Whether you've never held a bat or you've played for years, just show up on a Thursday evening at Kings College. We'll take it from there.</p>
-      <div class="jh__ctas"><a class="btn btn--primary" href="#join-chat">Ask a question</a><a class="link" href="#expect">What to expect <span class="arrow" aria-hidden="true">&darr;</span></a></div>
+      <div class="jh__ctas"><a class="btn btn--primary" href="#join-form">Get started</a><a class="link" href="#expect">What to expect <span class="arrow" aria-hidden="true">&darr;</span></a></div>
     </div>
     <figure class="jh__photo">
       <img src="assets/v2/s2025-tonbridge.webp" alt="A Guildford pitcher follows through on a pitch at Tonbridge" width="1491" height="1000" fetchpriority="high">
@@ -306,7 +406,7 @@
           <p class="xp__intro">Thursday evenings at Kings College, Guildford <b>from May to August, with pre-season training from January to March</b>. Arrive, meet the team, and we'll get you into drills straight away. Here's how it goes:</p>
         </div>
         <ol class="steps" data-sc-in data-sc-stagger="70">
-          <li><h3>Arrive &amp; meet the team</h3><p>Come to Kings College field around 6:30pm. Someone will meet you at the gate: just mention you're new. No need to book, but our club assistant can let the team know you're coming.</p></li>
+          <li><h3>Arrive &amp; meet the team</h3><p>Come to Kings College field around 6:30pm. Someone will meet you at the gate: just mention you're new. No need to book, but the form on this page lets the team know you're coming.</p></li>
           <li><h3>Warm-up &amp; catching</h3><p>We start with a group warm-up and then split into skills stations. New players start with throwing and catching fundamentals. It's relaxed, with experienced players helping you.</p></li>
           <li><h3>Batting practice</h3><p>Everybody loves batting. We'll get you in the cage and hitting by your second or third session. No previous experience needed: we coach from scratch.</p></li>
           <li><h3>Finish &amp; decide</h3><p>After training, there's usually a pub trip. Decide if you want to join, with no pressure. Membership opens up BBF league games, full training, and the full club experience.</p></li>
@@ -319,21 +419,117 @@
       <div class="xp__chat">
         <div class="xp__stick">
         <p class="cx-label">Register your interest</p>
-        <h2 class="sc-display xp__title">Start joining, right here in chat.</h2>
-        <div id="join-chat" class="chat">
-          <div class="chat__band">Join the club</div>
-          <div class="chat__head"><img src="assets/logo.jpg" alt="" width="52" height="36"><div><b>Guildford Baseball Assistant</b><span>Online, ask us anything</span></div></div>
-          <div id="join-chat-messages" class="chat__msgs" aria-live="polite">
-            <div class="jc-msg">Hi! I can pass your details to the club so they can get you started. Just say "I'd like to join". You can also ask me anything about training times, pricing, or junior sessions.</div>
+        <h2 class="sc-display xp__title">Start joining, right here.</h2>
+        <form id="join-form" class="jf" novalidate aria-label="Join the club">
+          <div class="jf__bar" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+          <p class="jf__restored" hidden>We kept what you'd filled in. <button type="button" class="jf__fresh">Start fresh</button></p>
+
+          <!-- step 1: who is this for -->
+          <fieldset class="jf__step" data-step="who">
+            <legend class="jf__q" tabindex="-1">What brings you here?</legend>
+            <div class="jf__tiles">
+              <button class="jf__tile" type="button" data-pick="who" data-value="play">I want to play<small>Adult teams, Thursday training</small></button>
+              <button class="jf__tile" type="button" data-pick="who" data-value="child">It's for my child<small>Juniors and Teeball, Saturday mornings</small></button>
+              <button class="jf__tile" type="button" data-pick="who" data-value="group">Coaching for a group<small>A school, company or club</small></button>
+              <button class="jf__tile" type="button" data-pick="who" data-value="other">Something else<small>Softball, hire, kit, fees and more</small></button>
+            </div>
+            <div class="jf__ask">
+              <label for="jf-ask">Or type your question</label>
+              <div class="jf__askrow"><input id="jf-ask" type="text" name="ask" autocomplete="off" enterkeyhint="search" placeholder="e.g. How much is it for my son?"><button class="jf__askgo" type="button">Ask</button></div>
+            </div>
+          </fieldset>
+
+          <!-- a typed question: the club's own written answers, best match first -->
+          <fieldset class="jf__step" data-step="search" hidden>
+            <legend class="jf__q" tabindex="-1" id="jf-search-q">Here's what the club says</legend>
+            <p class="jf__said">You asked: <q id="jf-said"></q></p>
+            <div class="jf__faqs" id="jf-results"></div>
+          </fieldset>
+
+          <!-- step 2: changes with the first answer -->
+          <fieldset class="jf__step" data-step="play" hidden>
+            <legend class="jf__q" tabindex="-1">How much baseball have you played?</legend>
+            <div class="jf__tiles">
+              <button class="jf__tile" type="button" data-pick="experience" data-value="New to baseball">Brand new<small>We'll coach you from the basics</small></button>
+              <button class="jf__tile" type="button" data-pick="experience" data-value="Played before">Played before<small>Baseball or softball</small></button>
+            </div>
+          </fieldset>
+          <fieldset class="jf__step" data-step="child" hidden>
+            <legend class="jf__q" tabindex="-1">How much baseball has your child played?</legend>
+            <div class="jf__tiles">
+              <button class="jf__tile" type="button" data-pick="experience" data-value="New to baseball">Brand new<small>We'll coach them from the basics</small></button>
+              <button class="jf__tile" type="button" data-pick="experience" data-value="Played before">Played before<small>Baseball or softball</small></button>
+            </div>
+          </fieldset>
+          <fieldset class="jf__step" data-step="group" hidden>
+            <legend class="jf__q" tabindex="-1">Which days suit your group?</legend>
+            <div class="jf__days">
+              <label class="jf__day"><input type="checkbox" name="days" value="Monday"><span>Mon</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Tuesday"><span>Tue</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Wednesday"><span>Wed</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Thursday"><span>Thu</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Friday"><span>Fri</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Saturday"><span>Sat</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Sunday"><span>Sun</span></label>
+              <label class="jf__day"><input type="checkbox" name="days" value="Not sure yet"><span>Not sure</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="jf__step" data-step="other" hidden>
+            <legend class="jf__q" tabindex="-1">What's it about?</legend>
+            <div class="jf__tiles jf__tiles--topics">
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Softball">Softball</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Volunteering">Volunteering</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Hiring the diamond">Hiring the diamond</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Kit and equipment">Kit and equipment</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Schedule and fixtures">Schedule and fixtures</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Training only">Can I only come to training?</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Fees and membership">Fees and membership</button>
+              <button class="jf__tile" type="button" data-pick="topic" data-value="Watching and getting here">Watching and getting here</button>
+            </div>
+            <button class="jf__more" type="button" data-pick="topic" data-value="General question">Not listed here? Send the club a message</button>
+          </fieldset>
+
+          <!-- the answers first; the message form only if they don't help -->
+          <fieldset class="jf__step" data-step="info" hidden>
+            <legend class="jf__q" tabindex="-1" id="jf-info-q"></legend>
+            <div class="jf__faqs" id="jf-faqs"></div>
+          </fieldset>
+
+          <!-- step 3: details -->
+          <fieldset class="jf__step" data-step="details" hidden>
+            <legend class="jf__q" tabindex="-1" id="jf-details-q">How can the club reach you?</legend>
+            <div class="jf__fields">
+              <label class="jf__field" data-for="play group other"><span id="jf-name-label">Your name</span><input type="text" name="name" autocomplete="name"></label>
+              <label class="jf__field" data-for="child"><span>Child's full name</span><input type="text" name="child_name" autocomplete="off"></label>
+              <label class="jf__field" data-for="child under"><span id="jf-dob-label">Child's date of birth</span><input type="date" name="dob" autocomplete="off"></label>
+              <p class="jf__hint" id="jf-group" hidden></p>
+              <div class="jf__kids" id="jf-kids" data-for="child"></div>
+              <p class="jf__hint" id="jf-sibling" hidden>£25 off each additional child (not Teeball).</p>
+              <button class="jf__more jf__add" id="jf-add" type="button" data-for="child">+ Add another child</button>
+              <label class="jf__field" data-for="child under"><span>Parent or guardian's name</span><input type="text" name="parent_name" autocomplete="name"></label>
+              <label class="jf__field" data-for="play group other child under"><span id="jf-email-label">Email</span><input type="email" name="email" autocomplete="email"></label>
+              <label class="jf__field" data-for="play group child under"><span id="jf-phone-label">Mobile</span><input type="tel" name="phone" autocomplete="tel"></label>
+              <label class="jf__field" data-for="group"><span>School, company or group</span><input type="text" name="institution" autocomplete="organization"></label>
+              <label class="jf__field jf__field--wide" data-for="other"><span>Your message</span><textarea name="notes" rows="3"></textarea></label>
+              <label class="jf__tick" data-for="play"><input type="checkbox" name="under17"><span>I'm under 17</span></label>
+              <div class="jf__trap" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            </div>
+          </fieldset>
+
+          <p class="jf__err" role="alert" hidden></p>
+          <div class="jf__nav">
+            <button class="jf__back" type="button" hidden>Back</button>
+            <button class="btn btn--primary jf__next" type="button" hidden>Continue</button>
           </div>
-          <div class="chat__input">
-            <label class="visually-hidden" for="join-chat-input">Your message</label>
-            <textarea id="join-chat-input" rows="1" placeholder="Type your question&hellip;"></textarea>
-            <button id="join-chat-send" type="button" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="#26090f" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+
+          <div class="jf__done" tabindex="-1" hidden>
+            <h3>Thanks<span data-done="name"></span>, your details are with the club.</h3>
+            <p>A confirmation email is on its way and the club will be in touch. See you on the diamond.</p>
+            <button class="jf__back jf__again" type="button">Start again</button>
           </div>
-        </div>
-        <p class="xp__lede">No forms to fill in. Tell our assistant you'd like to join and your details are with the club in under a minute. It can also answer anything: training times, pricing, junior sessions.</p>
-        <p class="chat__note">Guildford Mavericks &middot; Replies written by AI. What you share goes to the club so it can get in touch. <a href="/privacy.html">Privacy notice</a></p>
+        </form>
+        <p class="xp__lede">A few taps and your details are with the club.</p>
+        <p class="chat__note">Guildford Mavericks &middot; What you share goes to the club so it can get in touch. <a href="/privacy.html">Privacy notice</a></p>
         </div>
       </div>
     </div>
@@ -356,7 +552,7 @@
             <li><span class="tick" aria-hidden="true"></span>Access to club kit &amp; cap (purchased separately)</li>
             <li><span class="tick" aria-hidden="true"></span>Club community &amp; events</li>
           </ul>
-          <a class="btn btn--primary" href="#join-chat">Get started</a>
+          <a class="btn btn--primary" href="#join-form">Get started</a>
         </div>
         <div class="tier tier--star">
           <span class="tier__badge">New player</span>
@@ -368,7 +564,7 @@
             <li><span class="tick" aria-hidden="true"></span>Thursday evening training</li>
             <li><span class="tick" aria-hidden="true"></span>Introductory coaching</li>
           </ul>
-          <a class="btn btn--primary" href="#join-chat">Get started</a>
+          <a class="btn btn--primary" href="#join-form">Get started</a>
         </div>
         <div class="tier">
           <p class="tier__name">Junior</p>
@@ -414,7 +610,7 @@
             <li><a href="https://www.justballgloves.com" target="_blank" rel="noopener">JustBallGloves</a>: specialist glove retailer</li>
             <li><a href="https://www.decathlon.co.uk" target="_blank" rel="noopener">Decathlon UK</a>: budget-friendly starter gear for new players</li>
           </ul>
-          <p class="kit__small">Not sure what to buy? <a class="link" href="#join-chat">Ask our club assistant</a> and we'll point you in the right direction for your level.</p>
+          <p class="kit__small">Not sure what to buy? <a class="link" href="#join-form">Ask the club</a> and we'll point you in the right direction for your level.</p>
         </div>
       </div>
     </div>
@@ -439,7 +635,7 @@
         <h2 class="sc-display">Before you come along.</h2>
         <details><summary>Do I need any experience?</summary><p>Not at all. Plenty of the players who join us have never played baseball before. We coach from basics and you'll find experienced players always willing to help. The Rookie membership tier is designed specifically for people new to the sport.</p></details>
         <details><summary>What kit do I need?</summary><p>For your first session, just wear comfortable sports clothing and trainers or cleats if you have them. The club provides bats, gloves, helmets, and balls: you don't need to buy anything to try it out. Once you join, you'll need a club jersey and cap: see <a href="#kit">Getting kitted out</a>.</p></details>
-        <details><summary>When and where is training?</summary><p>Adult training is Thursday evenings 6:30&ndash;8:30pm at Kings College, Guildford (May&ndash;August). Junior sessions are Saturday mornings 9:30am&ndash;12:00pm. Our club assistant can confirm the latest schedule.</p></details>
+        <details><summary>When and where is training?</summary><p>Adult training is Thursday evenings 6:30&ndash;8:30pm at Kings College, Guildford (May&ndash;August). Junior sessions are Saturday mornings 9:30am&ndash;12:00pm.</p></details>
         <details><summary>What's the time commitment?</summary><p>Most members come to Thursday training (roughly 2 hours) and Sunday BBF fixtures during the season. There's no mandatory attendance: we understand people have lives outside baseball!</p></details>
         <details><summary>How do I get to Kings College?</summary><p>Kings College is on Southway, Guildford. For outdoor games and training, parking is off Park Barn Way at the back of the school, not the main entrance. Check our <a href="contact.html#directions">contact page for full directions</a>.</p></details>
         <details><summary>Is it suitable for women and girls?</summary><p>Absolutely. The Guildford Mavericks welcomes players of all genders and backgrounds. We have women playing in our adult teams and the junior programme is open to all children aged 8&ndash;14.</p></details>
@@ -451,7 +647,7 @@
     <div class="cx-wrap" data-sc-in data-sc-stagger="70">
       <h2 class="sc-display" id="cta-h">First training is free.</h2>
       <p>No commitment, no kit, no experience needed. Just show up on a Thursday evening.</p>
-      <div class="cta__row"><a class="btn btn--primary" href="#join-chat">Get started</a><a class="link" href="juniors.html">Juniors: Saturday mornings</a></div>
+      <div class="cta__row"><a class="btn btn--primary" href="#join-form">Get started</a><a class="link" href="juniors.html">Juniors: Saturday mornings</a></div>
     </div>
   </section>
 
@@ -510,7 +706,7 @@
 
   <aside class="joinbar" aria-label="First training is free">
     <p><b>First training is free.</b>Thursdays, May to August &middot; Kings College</p>
-    <a class="btn btn--primary" href="#join-chat">Ask us</a>
+    <a class="btn btn--primary" href="#join-form">Get started</a>
     <button type="button" aria-label="Dismiss">&times;</button>
   </aside>
 
@@ -520,81 +716,508 @@
 <script src="js/theme.js"></script>
 <script>
   (function () {
-    // The registration chat (the club's assistant; unchanged apart from how messages are drawn)
-      const SESSION_ID = 'gbsc_join_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now();
-      const messagesEl = document.getElementById('join-chat-messages');
-      const inputEl    = document.getElementById('join-chat-input');
-      const sendBtn    = document.getElementById('join-chat-send');
-      let waiting = false;
+    // The join form. Three steps at most; the fields follow the first answer.
+    // Sends to the club's back end (POST /join): lead dashboard + confirmation emails.
+    const form = document.getElementById('join-form');
+    const steps = [...form.querySelectorAll('.jf__step')];
+    const bars = [...form.querySelectorAll('.jf__bar span')];
+    const err = form.querySelector('.jf__err');
+    const back = form.querySelector('.jf__nav .jf__back');
+    const next = form.querySelector('.jf__next');
+    const nav = form.querySelector('.jf__nav');
+    const done = form.querySelector('.jf__done');
+    const field = name => form.elements[name];
+    const groupHint = document.getElementById('jf-group');
+    const NEXT_LABEL = { details: 'Send to the club', group: 'Continue', info: 'Ask the club about this', search: 'Not answered? Ask the club' };
+    let answers = {}, at = 'who';
 
-      function addMsg(text, isUser) {
-        const d = document.createElement('div');
-        d.className = isUser ? 'jc-msg jc-msg--me' : 'jc-msg';
-        if (isUser) { d.textContent = text; } else { d.innerHTML = text.replace(/\n/g, '<br>'); }
-        messagesEl.appendChild(d);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-        return d;
-      }
+    // Worked out from data/schedule.json, the same rule as the home page, so it can't misread a date
+    const NEXT_GAME = '<p data-next-game>Dates are on the <a href="schedule.html">schedule page</a>.</p>';
+    let schedule = null;
 
-      function showTyping() {
-        const t = document.createElement('div');
-        t.id = 'join-typing';
-        t.className = 'jc-typing';
-        t.setAttribute('aria-label', 'The assistant is typing');
-        t.innerHTML = '<span></span><span></span><span></span>';
-        messagesEl.appendChild(t);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      }
-
-      async function send(text) {
-        if (waiting || !text.trim()) return;
-        waiting = true;
-        sendBtn.disabled = true;
-        addMsg(text, true);
-        inputEl.value = '';
-        inputEl.style.height = 'auto';
-        showTyping();
-
-        try {
-          const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ak-dlpjzRJkBYJrfkaOBBjltY' };
-
-          const res = await fetch('https://jackburdett7-dev--guildford-chatbot-fastapi-app.modal.run/chat', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ session_id: SESSION_ID, message: text })
-          });
-          const t = document.getElementById('join-typing');
-          if (t) t.remove();
-
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          addMsg(data.reply, false);
-
-          if (data.booking_submitted) {
-            const conf = document.createElement('div');
-            conf.className = 'jc-booked';
-            conf.innerHTML = '<strong>Thanks, your details are with the club.</strong><br>A confirmation email is on its way and the club will be in touch. See you on the diamond.';
-            messagesEl.appendChild(conf);
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-          }
-        } catch (e) {
-          const t = document.getElementById('join-typing');
-          if (t) t.remove();
-          addMsg("Sorry, something went wrong. Email us at <a href='mailto:michael.burdett1@outlook.com'>michael.burdett1@outlook.com</a>", false);
-        } finally {
-          waiting = false;
-          sendBtn.disabled = false;
+    function fillNextGame() {
+      const box = document.querySelector('[data-next-game]');
+      if (!box) return;
+      (schedule = schedule || fetch('data/schedule.json').then(r => r.json())).then(d => {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const home = [];
+        [['mavericks', 'Mavericks'], ['millers', 'Millers']].forEach(([key, team]) => {
+          ((d[key] && d[key].fixtures) || []).forEach(f => { if (f.home) home.push({ f, team, d: new Date(f.date + 'T12:00:00') }); });
+        });
+        const up = home.filter(x => x.d >= today).sort((a, b) => a.d - b.d);
+        const now = document.querySelector('[data-next-game]');
+        if (!now) return;
+        if (!up.length) {
+          now.textContent = 'The ' + d.season + ' season is over. Pre-season starts in January, and league games return to Kings College in April.';
+          return;
         }
-      }
+        const n = up[0], first = n.f.games && n.f.games[0] && n.f.games[0].start;
+        now.textContent = n.f.dateFormatted + ': ' + n.team + ' v ' + n.f.opponent + (first ? ', first game ' + first : '') + ', at Kings College. Free to watch.';
+      }).catch(() => {});
+    }
 
-      sendBtn.addEventListener('click', () => send(inputEl.value));
-      inputEl.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(inputEl.value); }
+    // Answers for "Something else". Every line comes from the club's 2026 information or this site's own pages.
+    const TOPICS = {
+      'Softball': { ask: 'Ask the club about softball', faqs: [
+        ['Do you play softball?', '<p>Yes. The club plays softball as well as baseball.</p>'],
+        ["What's running at the moment?", '<p>Send the club a message and they\'ll tell you what\'s on.</p>']
+      ] },
+      'Volunteering': { ask: 'Ask the club about volunteering', faqs: [
+        ['Do I need to be a player?', '<p>No. Volunteers are always welcome, whether you play or not.</p>', 'volunteer'],
+        ['What could I help with?', '<p>Helping at junior sessions, scoring, groundskeeping, running the social media, and more.</p>', 'volunteer'],
+        ['How do I get started?', '<p>Send the club a message and they\'ll point you in the right direction.</p>', 'volunteer']
+      ] },
+      'Hiring the diamond': { ask: 'Ask the club about hiring the diamond', faqs: [
+        ['Who can hire it?', '<p>Other baseball teams, sporting events and community groups, when the club isn\'t using it.</p>'],
+        ["What's there?", '<p>A full-size diamond with 90 ft between the bases, a 7 m backstop fence and two batting cages, at Kings College. <a href="contact.html#hire">See the diamond</a>.</p>'],
+        ['How much is it, and when is it free?', '<p>Send the club a message with your dates and they\'ll confirm availability and pricing.</p>']
+      ] },
+      'Kit and equipment': { ask: 'Ask the club about kit', faqs: [
+        ['What do I need for my first session?', '<p>Just comfortable sports clothing, and trainers or cleats if you have them. The club provides bats, gloves, helmets and balls.</p>'],
+        ['What do I need once I join?', '<p>Adults buy a club jersey from <a href="https://karuta-sportswear.com" target="_blank" rel="noopener">Karuta Sportswear</a> (check with the club which squad numbers are free first) and a cap from the club.</p>'],
+        ['What do juniors get?', '<p>A club cap and t-shirt are included in the £100 junior membership.</p>'],
+        ['Do I need my own glove?', '<p>No, it\'s entirely optional. The club will tell you if and when it makes sense. There\'s a list of good shops under <a href="#kit">Getting kitted out</a>.</p>']
+      ] },
+      'Schedule and fixtures': { ask: 'Ask the club about the schedule', faqs: [
+        ["When's the next home game?", NEXT_GAME],
+        ['When do the adult teams play?', '<p>Sundays, home and away, from April to August, with post-season in September. Fixtures and scores are on the <a href="schedule.html">schedule page</a>.</p>'],
+        ['When is pre-season?', '<p>Indoors in January and February at Broadwater School, Godalming, then outdoors in March at George Abbot School, Guildford.</p>'],
+        ['When do the juniors play?', '<p>Saturday mornings at Kings College from April to September: Juniors 9:30 to midday, Teeball 9:30 to 11. <a href="juniors.html">Junior programme</a>.</p>'],
+        ['What if a session is cancelled?', '<p>Cancellations go on the club\'s Facebook and Instagram, so check before you travel.</p>']
+      ] },
+      'Training only': { ask: 'Ask the club about training', faqs: [
+        ['Can I only come to training?', '<p>Yes. There\'s a midweek training only membership at £50 a season.</p>'],
+        ['When is training?', '<p>Thursdays, 6:30 to 8:30pm, May to August, at Kings College.</p>'],
+        ['Do I have to play on Sundays?', '<p>No. There\'s no mandatory attendance.</p>'],
+        ['Can I try it first?', '<p>Yes. Your first session is free, with no kit needed.</p>']
+      ] },
+      'Fees and membership': { ask: 'Ask the club about fees', faqs: [
+        ['What does it cost for adults?', '<ul><li><span>Adult</span><b>£200</b></li><li><span>Rookie</span><b>£125</b></li><li><span>U18 or student</span><b>£125</b></li><li><span>Midweek training only</span><b>£50</b></li></ul><p>2026 fees, per season. No match fees until BBF competitive play.</p>'],
+        ['What does it cost for juniors?', '<ul><li><span>Juniors, ages 8 to 14</span><b>£100</b></li><li><span>Teeball, ages 4 to 7</span><b>£25</b></li></ul><p>£25 off each additional child (not Teeball). Each child also registers with BBF Sport80 for £12.50.</p>'],
+        ['Who counts as a Rookie?', '<p>Someone new to the game or the club, including anyone who hasn\'t played for around five years.</p>'],
+        ['Can I try before I pay?', '<p>Yes. Adults get the first session free, and juniors get the first two.</p>']
+      ] },
+      'Watching and getting here': { ask: 'Ask the club a question', faqs: [
+        ["When's the next home game?", NEXT_GAME],
+        ['Can I come and watch?', '<p>Yes, everyone\'s welcome and entry is free. Adult home games are on Sundays at Kings College. Dates are on the <a href="schedule.html">schedule page</a>.</p>'],
+        ['Can parents stay at junior sessions?', '<p>Yes, parents are welcome to stay and watch at all times.</p>'],
+        ['Where is it, and where do I park?', '<p>Kings College, Southway, Guildford, GU2 8DU. We\'re on the sports field at the back of the school, so park off Park Barn Way, not at the front. <a href="contact.html#directions">Full directions</a>.</p>']
+      ] }
+    };
+
+    function renderTopic() {
+      const t = TOPICS[answers.topic];
+      document.getElementById('jf-info-q').textContent = answers.topic;
+      const box = document.getElementById('jf-faqs');
+      box.textContent = '';
+      t.faqs.forEach(([q, a], i) => {
+        const d = document.createElement('details');
+        d.name = 'jf-faq';
+        d.open = i === 0;
+        d.innerHTML = '<summary></summary>' + a;
+        d.querySelector('summary').textContent = q;
+        box.appendChild(d);
       });
-      inputEl.addEventListener('input', () => {
-        inputEl.style.height = 'auto';
-        inputEl.style.height = Math.min(inputEl.scrollHeight, 80) + 'px';
+      fillNextGame();
+    }
+
+    // ---------------------------------------------------------------- typed questions
+    // Plain keyword matching against answers the club has written. It can only ever show those
+    // answers, so it can't make anything up. No AI, nothing leaves the browser.
+
+    // Training changes with the time of year, so the answer is picked from today's month.
+    function trainingNow() {
+      const m = new Date().getMonth(); // 0 = January
+      if (m <= 1) return '<p>Pre-season is on now: indoors at Broadwater School, Summers Road, Godalming in January and February, then outdoors at George Abbot School, Guildford in March. Send the club a message for this week\'s times.</p>';
+      if (m === 2) return '<p>Outdoor pre-season is on now at George Abbot School, Guildford. Thursday training at Kings College starts in May. Send the club a message for this week\'s times.</p>';
+      if (m >= 4 && m <= 7) return '<p>Thursdays, 6:30 to 8:30pm at Kings College, Guildford. Your first session is free: just turn up and say you\'re new.</p>';
+      return '<p>Thursday training at Kings College runs May to August. Pre-season starts in January, indoors at Broadwater School, Godalming. Send the club a message and they\'ll let you know when to come along.</p>';
+    }
+
+    const EXTRA = [
+      ['When is the next training session?', trainingNow, 'training session next start thursday evening'],
+      ['What age can my child start?', '<p>Juniors is for ages 8 to 14, on Saturday mornings. Children aged 4 to 7 can play <a href="juniors.html#teeball">Teeball</a>, a simpler non-pitching version of the game.</p>', 'age old junior teeball child'],
+      ['Is it safe? Who are the coaches?', '<p>Coaches are experienced club members, and every session follows BBF junior guidelines. The club has a welfare officer, and parents are welcome to stay and watch at all times.</p>', 'safe coach junior'],
+      ['What time are junior sessions?', '<p>Saturdays from 9:30am to midday for ages 8 to 14, and 9:30 to 11am for Teeball, at Kings College from April to September. Indoor pre-season sessions run in March at Christs College, Larch Avenue.</p>', 'junior time train saturday'],
+      ['Can my child move up to the adult teams later?', '<p>Yes, that\'s the idea. Many of the adult players came through the junior programme.</p>', 'junior adult'],
+      ['How do I join?', '<p>Tap <b>I want to play</b> or <b>It\'s for my child</b> at the start of this form. It takes a minute, and the club gets in touch with the next step.</p>', 'join signup'],
+      ['How do I contact the club?', '<p>Use this form: tap <b>Something else</b>, then <b>Send the club a message</b>. The club replies by email.</p>', 'contact']
+    ];
+
+    // Words people use, folded into one tag each. A word can carry more than one tag.
+    const SYN = {
+      fee: 'cost costs price prices priced fee fees pay paying payment money charge charges expensive cheap afford membership subs subscription £',
+      junior: 'junior juniors child children kid kids son sons daughter daughters boy boys girl girls teen teens teenager young youth',
+      age: 'age ages aged old year years teeball tee',
+      kit: 'kit equipment gear glove gloves mitt bat bats helmet helmets cleats boots shoes wear clothes clothing jersey cap shirt uniform',
+      train: 'train training trainings practice practise practising session sessions thursday thursdays',
+      game: 'game games match matches fixture fixtures league schedule sunday sundays',
+      watch: 'watch watching spectate spectator spectators',
+      where: 'where location address directions direction park parking postcode venue ground pitch field getting',
+      cancel: 'cancel cancelled canceled cancellation rain raining weather',
+      new: 'beginner beginners new never experience experienced novice basics',
+      free: 'free trial try taster',
+      women: 'women woman female ladies lady girl girls',
+      softball: 'softball',
+      volunteer: 'volunteer volunteers volunteering helper helping',
+      hire: 'hire hiring rent renting diamond cages cage',
+      safe: 'safe safety coach coaches coaching dbs safeguarding welfare',
+      commit: 'commitment commit attendance attend often every mandatory',
+      preseason: 'preseason winter january february march indoor indoors',
+      next: 'next upcoming soon start starts starting',
+      join: 'join joining signup register registration enrol',
+      contact: 'contact email phone call speak talk message',
+      adult: 'adult adults grown',
+      saturday: 'saturday saturdays',
+      time: 'time times'
+    };
+    const TAG = {};
+    Object.entries(SYN).forEach(([tag, words]) => words.split(' ').forEach(w => { (TAG[w] = TAG[w] || []).push(tag); }));
+
+    function tags(text) {
+      const out = new Set();
+      const t = text.toLowerCase()
+        .replace(/how much/g, ' fee ').replace(/have to|got to|must/g, ' commit ').replace(/sign(ing)? ?up/g, ' signup ').replace(/pre-?season/g, ' preseason ')
+        .replace(/£/g, ' £ ').replace(/[^a-z£\s]/g, ' ');
+      t.split(/\s+/).forEach(w => {
+        if (!w) return;
+        const hit = TAG[w] || TAG[w.replace(/(ing|ed|s)$/, '')];
+        if (hit) hit.forEach(x => out.add(x)); else if (SYN[w]) out.add(w);
       });
+      return out;
+    }
+
+    let INDEX = null;
+    function buildIndex() {
+      const seen = new Set(), list = [];
+      // extra = hidden keywords that count like the question; topic = the group name, counts like the answer
+      const add = (q, a, extra, topic) => {
+        if (seen.has(q)) return;
+        seen.add(q);
+        const text = (typeof a === 'function' ? '' : a.replace(/<[^>]+>/g, ' '));
+        list.push({ q, a, qt: tags(q + ' ' + (extra || '')), at: tags(text + ' ' + (topic || '')) });
+      };
+      EXTRA.forEach(([q, a, extra]) => add(q, a, extra));
+      Object.entries(TOPICS).forEach(([name, t]) => t.faqs.forEach(([q, a, extra]) => add(q, a, extra, name)));
+      document.querySelectorAll('.qs details').forEach(d => {
+        add(d.querySelector('summary').textContent.trim(), d.querySelector('p').innerHTML);
+      });
+      return list;
+    }
+
+    // Question words count three times as much as words in the answer. Up to three, and only those
+    // at least half as good as the best, so weak matches don't tag along.
+    function search(query) {
+      INDEX = INDEX || buildIndex();
+      const want = tags(query);
+      if (!want.size) return [];
+      return INDEX.map(e => {
+        let s = 0;
+        want.forEach(t => { s += e.qt.has(t) ? 3 : e.at.has(t) ? 1 : 0; });
+        return { e, s };
+      }).filter(x => x.s >= 3).sort((a, b) => b.s - a.s).filter((x, i, all) => x.s * 2 >= all[0].s).slice(0, 3).map(x => x.e);
+    }
+
+    function renderSearch() {
+      const q = answers.ask || '';
+      document.getElementById('jf-said').textContent = q;
+      const box = document.getElementById('jf-results');
+      box.textContent = '';
+      const hits = search(q);
+      document.getElementById('jf-search-q').textContent = hits.length ? "Here's what the club says" : 'The club will answer that one';
+      if (!hits.length) {
+        const p = document.createElement('p');
+        p.className = 'jf__none';
+        p.textContent = "There isn't a written answer for that yet. Send it to the club and they'll reply by email.";
+        box.appendChild(p);
+      }
+      hits.forEach((e, i) => {
+        const d = document.createElement('details');
+        d.name = 'jf-faq';
+        d.open = i === 0;
+        d.innerHTML = '<summary></summary>' + (typeof e.a === 'function' ? e.a() : e.a);
+        d.querySelector('summary').textContent = e.q;
+        box.appendChild(d);
+      });
+      fillNextGame();
+      next.textContent = hits.length ? 'Not answered? Ask the club' : 'Send my question to the club';
+    }
+
+    function ask() {
+      const q = v('ask');
+      if (q.length < 3) return fail('Type a few words, like "how much is it?"', field('ask'));
+      answers.ask = q;
+      renderSearch();
+      show('search', true);
+      save();
+    }
+
+    // Brothers and sisters: up to three more on one enquiry. They go in the notes, as the chat did.
+    const kids = document.getElementById('jf-kids');
+    const addKid = document.getElementById('jf-add');
+    const MAX_EXTRA = 3;
+
+    function renumberKids() {
+      const list = [...kids.querySelectorAll('.jf__kid')];
+      list.forEach((k, i) => { k.querySelector('.jf__kid-head span').textContent = ['Second', 'Third', 'Fourth'][i] + ' child'; });
+      addKid.hidden = answers.who !== 'child' || list.length >= MAX_EXTRA;
+      document.getElementById('jf-sibling').hidden = !list.length || answers.who !== 'child';
+    }
+
+    addKid.addEventListener('click', () => {
+      const k = document.createElement('div');
+      k.className = 'jf__kid';
+      k.innerHTML = '<div class="jf__kid-head"><span></span><button type="button">Remove</button></div>' +
+        '<label class="jf__field"><span>Child\'s full name</span><input type="text" data-kid="name" autocomplete="off"></label>' +
+        '<label class="jf__field"><span>Child\'s date of birth</span><input type="date" data-kid="dob" autocomplete="off"></label>' +
+        '<label class="jf__field"><span>Baseball so far</span><select data-kid="experience"><option value="New to baseball">Brand new</option><option value="Played before">Played before</option></select></label>';
+      k.querySelector('button').addEventListener('click', () => {
+        k.remove(); renumberKids(); err.hidden = true; addKid.focus();
+      });
+      kids.appendChild(k);
+      renumberKids();
+      k.querySelector('input').focus();
+    });
+
+    function isUnder() { return answers.who === 'play' && field('under17').checked; }
+
+    // Which fields show: data-for lists the routes each one belongs to
+    function layoutDetails() {
+      const route = isUnder() ? 'under' : answers.who;
+      form.querySelectorAll('[data-for]').forEach(el => {
+        const routes = el.dataset.for.split(' ');
+        el.hidden = !(routes.includes(route) || (el.classList.contains('jf__tick') && answers.who === 'play'));
+      });
+      const under = isUnder();
+      field('name').closest('label').hidden = !['play', 'group', 'other'].includes(answers.who);
+      document.getElementById('jf-name-label').textContent = 'Your name';
+      document.getElementById('jf-dob-label').textContent = under ? 'Your date of birth' : "Child's date of birth";
+      const parentContact = answers.who === 'child' || under;
+      document.getElementById('jf-email-label').textContent = parentContact ? "Parent or guardian's email" : 'Email';
+      document.getElementById('jf-phone-label').textContent = parentContact ? "Parent or guardian's mobile" : 'Mobile';
+      document.getElementById('jf-details-q').textContent = {
+        play: under ? 'Who should the club contact?' : 'How can the club reach you?',
+        child: 'Who should the club contact?',
+        group: 'Who should the club talk to?',
+        other: (TOPICS[answers.topic] || {}).ask || 'What would you like to ask?'
+      }[answers.who];
+      showGroup();
+      renumberKids();
+    }
+
+    function ageOn(dob) {
+      const b = new Date(dob), t = new Date();
+      if (isNaN(b)) return null;
+      let a = t.getFullYear() - b.getFullYear();
+      if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+      return a;
+    }
+
+    // Age groups from the 2026 info sheet: Teeball 4 to 7, Juniors 8 to 14
+    function showGroup() {
+      const a = field('dob').value ? ageOn(field('dob').value) : null;
+      const text = field('dob').closest('label').hidden || a === null ? ''
+        : a >= 4 && a <= 7 ? 'That puts them in Teeball (ages 4 to 7).'
+        : a >= 8 && a <= 14 ? (isUnder() ? "That's our junior programme (ages 8 to 14)." : 'That puts them in our junior programme (ages 8 to 14).')
+        : '';
+      groupHint.textContent = text;
+      groupHint.hidden = !text;
+    }
+
+    function show(name, focus) {
+      at = name;
+      err.hidden = true;
+      steps.forEach(s => { s.hidden = s.dataset.step !== name; });
+      const i = name === 'who' ? 0 : (name === 'details' || name === 'info') ? 2 : 1;
+      bars.forEach((b, n) => b.classList.toggle('on', n <= i));
+      back.hidden = name === 'who';
+      next.hidden = !NEXT_LABEL[name];
+      next.type = name === 'details' ? 'submit' : 'button';
+      next.textContent = NEXT_LABEL[name] || '';
+      if (name === 'search') renderSearch();
+      if (name === 'details') layoutDetails();
+      if (focus) steps.find(s => !s.hidden).querySelector('.jf__q').focus({ preventScroll: true });
+    }
+
+    form.addEventListener('click', e => {
+      const tile = e.target.closest('[data-pick]');
+      if (!tile) return;
+      answers[tile.dataset.pick] = tile.dataset.value;
+      if (tile.dataset.pick === 'who') { delete answers.fromAsk; save(); return show(answers.who, true); }
+      if (TOPICS[answers.topic]) { renderTopic(); save(); return show('info', true); }
+      save();
+      show('details', true);
+    });
+
+    form.querySelector('.jf__askgo').addEventListener('click', ask);
+    field('ask').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ask(); } });
+
+    next.addEventListener('click', e => {
+      if (at !== 'group' && at !== 'info' && at !== 'search') return;
+      e.preventDefault();
+      if (at === 'group' && !form.querySelector('[name=days]:checked')) return fail('Please pick a day, or "Not sure".');
+      if (at === 'search') {
+        // Their question becomes the message, so they never type it twice
+        Object.assign(answers, { who: 'other', topic: 'General question', fromAsk: true });
+        if (!v('notes')) field('notes').value = answers.ask;
+        save();
+      }
+      show('details', true);
+    });
+
+    back.addEventListener('click', () => {
+      if (at === 'details') return show(answers.fromAsk ? 'search' : TOPICS[answers.topic] ? 'info' : answers.who, true);
+      show(at === 'info' ? 'other' : 'who', true);
+      save();
+    });
+
+    function startAgain() {
+      form.reset(); answers = {};
+      document.getElementById('jf-faqs').textContent = '';
+      kids.textContent = '';
+      clearDraft();
+      done.hidden = true; nav.hidden = false; form.querySelector('.jf__bar').hidden = false;
+      show('who', true);
+    }
+    form.querySelector('.jf__again').addEventListener('click', startAgain);
+    form.querySelector('.jf__fresh').addEventListener('click', startAgain);
+
+    // ------------------------------------------------------------- saved progress
+    // Kept on this device only, for a week, so closing the tab doesn't lose a half-filled form.
+    // Cleared the moment the form is sent or they start again. Extra children aren't kept.
+    const DRAFT = 'gbsc-join-draft', WEEK = 7 * 864e5;
+    const KEEP = ['ask', 'name', 'child_name', 'dob', 'parent_name', 'email', 'phone', 'institution', 'notes'];
+    const restored = form.querySelector('.jf__restored');
+
+    function save() {
+      try {
+        const f = {};
+        KEEP.forEach(k => { f[k] = field(k).value; });
+        localStorage.setItem(DRAFT, JSON.stringify({
+          t: Date.now(), at, answers, f, under17: field('under17').checked,
+          days: [...form.querySelectorAll('[name=days]:checked')].map(d => d.value)
+        }));
+      } catch (e) { /* private browsing: carry on without saving */ }
+    }
+    function clearDraft() {
+      try { localStorage.removeItem(DRAFT); } catch (e) {}
+      restored.hidden = true;
+    }
+    function restore() {
+      let d;
+      try { d = JSON.parse(localStorage.getItem(DRAFT)); } catch (e) { return false; }
+      if (!d || Date.now() - d.t > WEEK) { clearDraft(); return false; }
+      const typed = KEEP.some(k => d.f && d.f[k]);
+      if (d.at === 'who' && !typed) return false;
+      answers = d.answers || {};
+      KEEP.forEach(k => { if (d.f && d.f[k]) field(k).value = d.f[k]; });
+      field('under17').checked = !!d.under17;
+      form.querySelectorAll('[name=days]').forEach(c => { c.checked = (d.days || []).includes(c.value); });
+      if (TOPICS[answers.topic]) renderTopic();
+      const ok = ['who', 'play', 'child', 'group', 'other', 'info', 'search', 'details'].includes(d.at) ? d.at : 'who';
+      show(ok === 'details' && !answers.who ? 'who' : ok, false);
+      restored.hidden = false;
+      return true;
+    }
+
+    form.addEventListener('input', () => { err.hidden = true; save(); });
+    field('under17').addEventListener('change', layoutDetails);
+    field('dob').addEventListener('input', showGroup);
+
+    function fail(msg, input) {
+      err.textContent = msg;
+      err.hidden = false;
+      if (input) input.focus();
+    }
+
+    const v = name => (field(name).value || '').trim();
+
+    // Same rules as the course sign-up form (tools/course_signup.py)
+    function check() {
+      const route = isUnder() ? 'under' : answers.who;
+      const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'));
+      const phoneOk = v('phone').replace(/\D/g, '').length >= 10;
+      if (route === 'child' && v('child_name').length < 2) return fail("Please enter your child's name.", field('child_name'));
+      if (route !== 'child' && v('name').length < 2) return fail('Please enter your name.', field('name'));
+      if (route === 'child' || route === 'under') {
+        if (!v('dob')) return fail('Please enter the date of birth.', field('dob'));
+        const a = ageOn(v('dob'));
+        if (a === null || a < 0 || a > 100) return fail('Please check the date of birth.', field('dob'));
+        if (route === 'under' && a >= 17) return fail("That date of birth makes you 17 or over, so untick \"I'm under 17\".", field('dob'));
+        if (route === 'child') {
+          for (const k of kids.querySelectorAll('.jf__kid')) {
+            const name = k.querySelector('[data-kid=name]'), dob = k.querySelector('[data-kid=dob]');
+            if (name.value.trim().length < 2) return fail("Please enter each child's name, or remove the extra child.", name);
+            const age = dob.value ? ageOn(dob.value) : null;
+            if (age === null || age < 0 || age > 100) return fail("Please enter each child's date of birth.", dob);
+          }
+        }
+        if (v('parent_name').length < 2) return fail("Please enter a parent or guardian's name.", field('parent_name'));
+      }
+      if (!emailOk) return fail('Please enter a valid email address.', field('email'));
+      if (route !== 'other' && !phoneOk) return fail('Please enter a mobile number.', field('phone'));
+      if (route === 'group' && v('institution').length < 2) return fail('Please enter your school, company or group.', field('institution'));
+      if (route === 'other' && v('notes').length < 2) return fail('Please add your message.', field('notes'));
+      return true;
+    }
+
+    // The same record the chat used to produce, so the dashboard and emails carry on unchanged
+    function record() {
+      const who = answers.who, under = isUnder();
+      const days = [...form.querySelectorAll('[name=days]:checked')].map(d => d.value).join(', ');
+      const ukDate = iso => iso.split('-').reverse().join('/');
+      const siblings = who === 'child' ? [...kids.querySelectorAll('.jf__kid')].map((k, i) =>
+        ['Second', 'Third', 'Fourth'][i] + ' child: ' + k.querySelector('[data-kid=name]').value.trim() +
+        ', DOB ' + ukDate(k.querySelector('[data-kid=dob]').value) +
+        ', ' + k.querySelector('[data-kid=experience]').value).join('. ') : '';
+      return {
+        type: who === 'group' ? 'coach' : who === 'other' ? 'question' : (who === 'child' || under) ? 'junior' : 'adult',
+        name: who === 'child' ? v('child_name') : v('name'),
+        email: v('email'),
+        phone: who === 'other' ? '' : v('phone'),
+        dob: (who === 'child' || under) ? ukDate(v('dob')) : '',
+        parent_name: (who === 'child' || under) ? v('parent_name') : '',
+        experience: answers.experience || '',
+        institution: who === 'group' ? v('institution') : '',
+        availability: who === 'group' ? days : '',
+        notes: who === 'other' ? answers.topic + ': ' + v('notes') : siblings
+      };
+    }
+
+    const API = 'https://jackburdett7-dev--guildford-chatbot-fastapi-app.modal.run/join';
+    let sending = false;
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (sending || at !== 'details' || check() !== true) return;
+      const r = record();
+      r.website = v('website');
+      sending = true;
+      const label = next.textContent;
+      next.disabled = true; next.textContent = 'Sending…';
+      try {
+        const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
+        if (!res.ok) {
+          let msg = "Sorry, that didn't go through. Please try again, or email the club.";
+          try { const j = await res.json(); if (typeof j.detail === 'string') msg = j.detail; } catch (x) {}
+          throw new Error(msg);
+        }
+      } catch (x) {
+        sending = false; next.disabled = false; next.textContent = label;
+        return fail(x.message && !/fetch|network/i.test(x.message) ? x.message : "Sorry, that didn't go through. Please check your connection and try again.");
+      }
+      sending = false; next.disabled = false; next.textContent = label;
+      if (window.va) window.va('event', { name: 'Join form sent', type: r.type });
+      const first = (answers.who === 'child' ? v('parent_name') : v('name')).split(' ')[0];
+      form.querySelector('[data-done=name]').textContent = first ? ' ' + first : '';
+      clearDraft();
+      steps.forEach(s => { s.hidden = true; });
+      nav.hidden = true; err.hidden = true;
+      form.querySelector('.jf__bar').hidden = true;
+      done.hidden = false;
+      done.focus({ preventScroll: true });
+    });
+
+    if (!restore()) show('who', false);
   })();
 
   /* phone join bar: after the hero, gone by the chat and the close */
@@ -602,7 +1225,7 @@
     var CX = window.CX, $ = CX.$, bar = $('.joinbar'), dismissed = false;
     bar.querySelector('button').addEventListener('click', function () { dismissed = true; bar.classList.remove('is-on'); });
     CX.frames.push(function (y) {
-      var chat = $('#join-chat').getBoundingClientRect(), close = $('.cta').getBoundingClientRect();
+      var chat = $('#join-form').getBoundingClientRect(), close = $('.cta').getBoundingClientRect();
       var over = (chat.top < innerHeight && chat.bottom > 0) || close.top < innerHeight;
       bar.classList.toggle('is-on', !dismissed && y > innerHeight * 0.8 && !over);
     });
